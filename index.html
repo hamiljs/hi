@@ -228,13 +228,17 @@ const Press={id:'press',name:'Crush the Paperwork',biz:'Plant software',url:'htt
  crop:{x:0,y:o=>o*.76-218,w:390},
  init(S){S.items=[];S.ph='up';S.ram=0;S.pt=0;S.combo=0;S.n=0;S.next=0;S.cx=195;S.belt=S.H*.76;S.crushed=0;S.beltX=0;S.les=S.live&&!taught?1:0;
   if(S.les){[['clip',80],['cat',-70],['fax',-250]].forEach(([k,x])=>S.items.push({k,x,y:0,t:0}));S.n=3;S.last='fax'}else for(let x=40;x>-200;x-=130)this.spawn(S,x)},
- v:S=>Math.min(900,118+S.n*4),
+ v:S=>Math.min(900,118+S.n*6),
  spawn(S,x){const last=S.last;let k=R()<.68?pick(JUNK):pick(GOOD);if(S.n<2)k=S.n?'fax':'clip';if(S.n===2)k='cat';if(k===last)k=k==='cat'?'printer':pick(JUNK);S.last=k;S.items.push({k,x,y:0,t:0});S.n++},
+ HW:52, // half the width of the press head: drawing and collision both use it
+ touch:o=>Press.HW+STUFF[o.k].w/2,
+ // a hit is a real overlap with the head; a light graze is forgiven, a little more so for things to keep
+ hits:(S,o)=>!o.flat&&!o.gone&&Math.abs(o.x-S.cx)<=Press.touch(o)-(STUFF[o.k].good?14:8),
  under:(S,r)=>S.items.find(o=>!o.flat&&!o.gone&&Math.abs(o.x-S.cx)<=r),
  down(S){if(S.les===1&&!this.under(S,30))return;if(S.les===2){if(S.t-(S.nope||-9)>1){S.nope=S.t;S.say('Not yet. Let the cat go by.',S.cx,S.belt-95,'#ffd166',21,1);S.snd('meow')}return}
   if(S.ph==='up'&&S.ram<.12){S.ph='down';S.snd('steam')}},
  land(S){S.snd('slam');S.ph='hold';S.pt=0;let any=false;const y=S.belt;
-  for(const o of S.items){if(o.flat||o.gone)continue;const d=Math.abs(o.x-S.cx),D=STUFF[o.k];if(d>50)continue;any=true;
+  for(const o of S.items){if(o.flat||o.gone)continue;const d=Math.abs(o.x-S.cx),D=STUFF[o.k];if(!this.hits(S,o)){if(d<this.touch(o))o.x=S.cx+Math.sign(o.x-S.cx)*(this.touch(o)+1);continue}any=true;
    if(D.good){S.combo=0;if(o.k==='cat'){o.gone=1;o.vy=-560;o.vx=R()<.5?-190:190;S.snd('meow')}else{o.flat=1;S.snd('splat');S.burst(o.x,y-12,26,['#fff','#f7b8c8','#8a4f1d'],320)}S.say(OOPS[o.k],S.cx,S.live?S.H*.35:S.belt-120,'#ff9a9a',19,1.8);S.lose();S.hit(14,.1)}
    else{o.flat=1;S.crushed++;S.combo++;const perfect=d<13,m=Math.min(5,1+Math.floor(S.combo/5)),p=(perfect?100:50)*m;S.add(p);S.snd(D.s);S.snd('ding',S.combo);S.burst(o.x,y-10,perfect?46:28,D.c,perfect?460:330);S.say(perfect?`Perfect +${p}`:`${D.d} +${p}`,S.cx,S.live?S.H*.36:S.belt-120,perfect?'#ffd166':'#fff',perfect?28:21,.9);S.hit(perfect?16:10,perfect?.09:.05)}}
   if(!any){S.combo=0;S.snd('clang');S.hit(5)}},
@@ -242,10 +246,11 @@ const Press={id:'press',name:'Crush the Paperwork',biz:'Plant software',url:'htt
   if(S.les===1){const o=S.items[0];if(o.flat){if(S.ph==='up')S.les=2}else if(o.x>=S.cx-2)v=0}
   else if(S.les===2&&S.items.some(o=>o.k==='cat'&&o.x>S.cx+60)){S.les=3;S.lt=0;taught=true;store.set('hi_press_taught',1)}
   else if(S.les===3&&(S.lt+=dt)>3.2)S.les=0;
+  if(S.ph!=='up')v=0; // the belt stops for the slam, so what you tapped is what you hit
   S.beltX=(S.beltX+v*dt)%40;
-  if(!S.live&&S.ph==='up'&&S.ram<.1&&S.items.some(o=>!o.flat&&!STUFF[o.k].good&&S.cx-o.x<v*.075&&S.cx-o.x>-20)&&!S.items.some(o=>!o.flat&&STUFF[o.k].good&&Math.abs(o.x-S.cx)<56))this.down(S);
+  if(!S.live&&S.ph==='up'&&S.ram<.1&&S.items.some(o=>!o.flat&&!STUFF[o.k].good&&S.cx-o.x<6&&S.cx-o.x>-20)&&!S.items.some(o=>STUFF[o.k].good&&this.hits(S,o)))this.down(S);
   if(S.ph==='down'){S.ram+=dt/.075;if(S.ram>=1){S.ram=1;this.land(S)}}else if(S.ph==='hold'){S.pt+=dt;if(S.pt>.1)S.ph='up'}else S.ram=Math.max(0,S.ram-dt/.2);
-  for(const o of S.items){o.t+=dt;if(o.gone){o.vy+=1300*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;continue}if(!(S.ph==='hold'&&Math.abs(o.x-S.cx)<50))o.x+=v*dt;
+  for(const o of S.items){o.t+=dt;if(o.gone){o.vy+=1300*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;continue}o.x+=v*dt;
    if(o.x>S.W+24&&!o.out){o.out=1;if(!o.flat){if(STUFF[o.k].good)S.add(20);else{S.combo=0;S.say(`${STUFF[o.k].n} got away. Lost a heart.`,S.W-90,S.belt-88,'#ff9a9a',19,1.5);S.snd('sad');S.lose()}}}}
   S.items=S.items.filter(o=>!o.out&&o.y<S.H);let min=1e9;for(const o of S.items)if(!o.gone)min=Math.min(min,o.x);if(min>-60+Math.max(118,v*.48))this.spawn(S,-60)},
  thing(c,k,t){const D=STUFF[k],w=D.w,h=D.h;
@@ -263,9 +268,9 @@ const Press={id:'press',name:'Crush the Paperwork',biz:'Plant software',url:'htt
   c.fillStyle='#0c232b';c.fillRect(-20,y+26,S.W+40,S.H);for(let x=20;x<S.W+20;x+=70){c.fillStyle='#24505f';c.fillRect(x,y+26,14,S.H)}
   for(const o of S.items)if(!o.gone){c.save();c.translate(o.x,y);if(o.flat)c.scale(1.550,.16);else c.translate(0,Math.abs(Math.sin(o.t*9))*-1.5);this.thing(c,o.k,o.t);c.restore()}
   box(c,-20,y,S.W+40,26,0,'#3a464c');c.fillStyle='#59686f';for(let x=-40+S.beltX;x<S.W+20;x+=40)c.fillRect(x,y+3,4,20);
-  {const u=this.under(S,50),g=u&&STUFF[u.k].good;box(c,S.cx-50,y,100,26,0,!u?'#59686f':g?'#1d8a5b':'#ffb020');if(u)txt(c,g?'Wait':'Tap!',S.cx,y+19,17,g?'#fff':'#1a1a1a')}
+  {const h=S.items.filter(o=>this.hits(S,o)),g=h.some(o=>STUFF[o.k].good),u=h.length;box(c,S.cx-this.HW,y,this.HW*2,26,0,!u?'#59686f':g?'#1d8a5b':'#ffb020');if(u)txt(c,g?'Wait':'Tap!',S.cx,y+19,17,g?'#fff':'#1a1a1a')}
   c.fillStyle='#c9d3d7';c.fillRect(S.cx-15,-20,30,ry-20);c.fillStyle='#eef3f5';c.fillRect(S.cx-9,-20,6,ry-20);
-  box(c,S.cx-58,ry-46,116,48,5,'#d99a1b');c.save();c.beginPath();c.rect(S.cx-58,ry-14,116,16);c.clip();c.fillStyle='#111';for(let x=-70;x<80;x+=24){c.beginPath();c.moveTo(S.cx+x,ry+3);c.lineTo(S.cx+x+12,ry+3);c.lineTo(S.cx+x+26,ry-15);c.lineTo(S.cx+x+14,ry-15);c.fill()}c.restore();txt(c,'40 TONS',S.cx,ry-23,17,'#1a1a1a');
+  box(c,S.cx-this.HW,ry-46,this.HW*2,48,5,'#d99a1b');c.save();c.beginPath();c.rect(S.cx-this.HW,ry-14,this.HW*2,16);c.clip();c.fillStyle='#111';for(let x=-70;x<80;x+=24){c.beginPath();c.moveTo(S.cx+x,ry+3);c.lineTo(S.cx+x+12,ry+3);c.lineTo(S.cx+x+26,ry-15);c.lineTo(S.cx+x+14,ry-15);c.fill()}c.restore();txt(c,'40 TONS',S.cx,ry-23,17,'#1a1a1a');
   for(const o of S.items)if(o.gone){c.save();c.translate(o.x,y+o.y);c.rotate(o.t*2%6);this.thing(c,o.k,o.t);c.restore()}
   for(const o of S.items)if(!o.gone&&!o.flat){const g=STUFF[o.k].good,ty=y+50;c.fillStyle=g?'#1d8a5b':'#c42b43';c.beginPath();c.moveTo(o.x-7,ty-11);c.lineTo(o.x,ty-19);c.lineTo(o.x+7,ty-11);c.fill();box(c,o.x-31,ty-12,62,25,6,g?'#1d8a5b':'#c42b43');txt(c,g?'Keep':'Smash',o.x,ty+6,16,'#fff')}
   if(S.live){const m=[,['Tap to smash the paper','Tap anywhere on the screen'],['Not the cat!','Green tag: let it go by'],['Smash red. Keep green.','Each mistake costs a heart']][S.les];
