@@ -235,7 +235,7 @@ const Press={id:'press',name:'Crush the Paperwork',biz:'Plant software',url:'htt
  // a hit is a real overlap with the head; a light graze is forgiven, a little more so for things to keep
  hits:(S,o)=>!o.flat&&!o.gone&&Math.abs(o.x-S.cx)<=Press.touch(o)-(STUFF[o.k].good?14:8),
  under:(S,r)=>S.items.find(o=>!o.flat&&!o.gone&&Math.abs(o.x-S.cx)<=r),
- down(S){if(S.les===1&&!this.under(S,30))return;if(S.les===2){if(S.t-(S.nope||-9)>1){S.nope=S.t;S.say('Not yet. Let the cat go by.',S.cx,S.belt-95,'#ffd166',21,1);S.snd('meow')}return}
+ down(S){if(S.les===1&&!S.items.some(o=>this.hits(S,o)))return;if(S.les===2){if(S.t-(S.nope||-9)>1){S.nope=S.t;S.say('Not yet. Let the cat go by.',S.cx,S.belt-95,'#ffd166',21,1);S.snd('meow')}return}
   if(S.ph==='up'&&S.ram<.12){S.ph='down';S.snd('steam')}},
  land(S){S.snd('slam');S.ph='hold';S.pt=0;let any=false;const y=S.belt;
   for(const o of S.items){if(o.flat||o.gone)continue;const d=Math.abs(o.x-S.cx),D=STUFF[o.k];if(!this.hits(S,o)){if(d<this.touch(o))o.x=S.cx+Math.sign(o.x-S.cx)*(this.touch(o)+1);continue}any=true;
